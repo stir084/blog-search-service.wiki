@@ -11,7 +11,8 @@ MVCC는 이런 방식으로 동작하기 때문에 여러 트랜잭션이 동시
 간혹 동시성 테스트를 위해 ExecutorService, Intream의 Parallel로 테스트 하는 경우도 있습니다.  
 하지만 두가지 기술은 병렬 처리를 하기 위함이고 동시성 처리와는 별개의 내용일 수 있습니다.  
 가령 IntStream.range(0, numberOfRequests).parallel()을 이용하면 ForkJoinPool에서 Thread를 여러개 만들어서 제공하는데 이 Thread는 Spring Server에서 발급해준 Thread와는 다릅니다.  
-병렬처리를 통해 테스트를 한다면 Spring Server 요청(Spring Server에서 발급해준 Thread 1개) + 병렬처리(ForkJoinPool에서 생겨난 Thread 5회)로 인해 MVCC가 마비됩니다. Thread 1개 내에서 여러 요청을 하는 것은 @Transactional이 적용된 메소드에서 올바르게 트랜잭션 처리가 되지 않기 때문입니다.  
+병렬처리를 통해 테스트를 한다면 Spring Server 요청(Spring Server에서 발급해준 Thread 1개) + 병렬처리(ForkJoinPool에서 생겨난 Thread 5회)로 인해 서버는 단일 트랜잭션으로 받아들이기 때문에 MVCC가 작동하지 않습니다. Spring ThreadPool에서 제공된 Thread 1개 내에서 여러 요청을 병렬 처리하는 것은 @Transactional이 적용된 메소드에서 올바르게 트랜잭션 처리가 되지 않기 때문입니다.  
+
 병렬처리는 MVCC 뿐만 아니라 낙관적 락, 비관적 락을 걸어도 해당 락이 적용되지 않습니다.  
-만약에 블로그 검색 서비스에 병렬 처리를 구현하게 된다면 해당 부분은 분산락과 같은 기술로 막아야 할 것 같습니다.  
-실제로 Gatling, Apache JMeter, Postman 등으로 단일 컴퓨터에서 API를 테스트를 하더라도 병렬 테스트를 하는 툴을 사용한다면 위의 병렬 처리 기술을 이용하는 것과 별반 차이가 없는 것을 확인했습니다.
+만약에 블로그 검색 서비스에 병렬 처리를 구현하게 된다면 해당 부분은 분산락과 같은 기술로 막아야 한다고 알고 있습니다. 
+실제로 Gatling, Apache JMeter, Postman 등의 성능 검사 도구로 단일 컴퓨터에서 API를 테스트를 하더라도 병렬 테스트를 하는 툴을 사용한다면 위의 병렬 처리 기술을 이용하는 것과 별반 차이가 없기 때문에 병렬 처리의 결과로 인해 동시성 이슈를 처리하는 것은 올바르지 않다고 생각합니다.
